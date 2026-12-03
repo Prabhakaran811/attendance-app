@@ -40,12 +40,22 @@ type TaskEditor = 'personal' | 'assignment';
             <label for="task-description">Details</label>
             <textarea class="field-control" id="task-description" name="description" maxlength="2000" [(ngModel)]="description"></textarea>
             @if (mode === 'personal') {
-              <label for="task-scheduled-at">Date and time (IST)</label>
-              <input class="field-control" id="task-scheduled-at" name="scheduledAt" type="datetime-local" [(ngModel)]="scheduledAt" required />
+              <div class="schedule-fields">
+                <div>
+                  <label for="task-scheduled-date">Date</label>
+                  <input class="field-control" id="task-scheduled-date" name="scheduledDate" type="date"
+                    [(ngModel)]="scheduledDate" required />
+                </div>
+                <div>
+                  <label for="task-scheduled-time">Time (IST)</label>
+                  <input class="field-control" id="task-scheduled-time" name="scheduledTime" type="time"
+                    [(ngModel)]="scheduledTime" required />
+                </div>
+              </div>
             }
             <div class="form-actions">
               <button class="button button--outline" type="button" (click)="closeEditor()" [disabled]="busy()">Cancel</button>
-              <button class="button button--accent" [disabled]="busy() || !title.trim() || (mode === 'personal' ? !scheduledAt : !assignee)">
+              <button class="button button--accent" [disabled]="busy() || !title.trim() || (mode === 'personal' ? !scheduledDate || !scheduledTime : !assignee)">
                 {{ busy() ? 'Saving…' : mode === 'personal' ? 'Schedule task' : 'Assign task' }}
               </button>
             </div>
@@ -138,6 +148,10 @@ type TaskEditor = 'personal' | 'assignment';
     .task-views span { margin-left: 3px; font-variant-numeric: tabular-nums; }
     .task-form h3, .task-item h4 { font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; }
     .task-form label, .status-label { display: block; margin: 10px 0 4px; font-size: .78rem; font-weight: 750; }
+    .schedule-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 8px; }
+    .schedule-fields .field-control { max-width: 100%; }
+    .schedule-fields input::-webkit-date-and-time-value { min-width: 0; text-align: left; }
+    @media (min-width: 480px) { .schedule-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .form-actions { margin-top: 14px; }
     .task-item { padding: 13px 14px; }
     .task-heading, .report-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; }
@@ -183,7 +197,8 @@ export class EmployeeTasksComponent implements OnInit {
   readonly team = computed(() => this.teamGroups().flatMap((group) => group.tasks));
   title = '';
   description = '';
-  scheduledAt = '';
+  scheduledDate = '';
+  scheduledTime = '';
   assignee = '';
   private scheduleFormatter = new Intl.DateTimeFormat('en-IN', {
     dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata',
@@ -212,14 +227,15 @@ export class EmployeeTasksComponent implements OnInit {
     this.error.set('');
     this.title = '';
     this.description = '';
-    this.scheduledAt = '';
+    this.scheduledDate = '';
+    this.scheduledTime = '';
     this.assignee = '';
   }
 
   save(mode: TaskEditor) {
-    if (!this.title.trim() || (mode === 'personal' ? !this.scheduledAt : !this.assignee)) return;
+    if (!this.title.trim() || (mode === 'personal' ? !this.scheduledDate || !this.scheduledTime : !this.assignee)) return;
     const task = { title: this.title, description: this.description };
-    const scheduledAt = mode === 'personal' ? new Date(`${this.scheduledAt}+05:30`) : undefined;
+    const scheduledAt = mode === 'personal' ? new Date(`${this.scheduledDate}T${this.scheduledTime}+05:30`) : undefined;
     if (scheduledAt && Number.isNaN(scheduledAt.getTime())) {
       this.error.set('Enter a valid date and time.');
       return;
