@@ -1,1 +1,79 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  color-scheme: light;
+  --green: #1e5a40;
+  --green-deep: #123b2b;
+  --green-soft: #e7efe8;
+  --yellow: #f2c94c;
+  --canvas: #f5f7f2;
+  --surface: #fff;
+  --ink: #172e24;
+  --muted: #51655a;
+  --line: #dce5dc;
+  --radius: 20px;
+  --shadow: 0 10px 30px #123b2b0b;
+  font-family: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.5;
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 280px; }
+h1, h2, h3, h4, p, dl, dd { margin: 0; }
+button, input, select, textarea { font: inherit; }
+button { touch-action: manipulation; }
+button:disabled { opacity: .57; cursor: default; }
+:focus-visible { outline: 3px solid #977300; outline-offset: 3px; }
+
+.panel {
+  min-width: 0;
+  padding: clamp(16px, 4vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.section-title { font-size: 1.3rem; line-height: 1.2; letter-spacing: -.025em; }
+.muted { color: var(--muted); }
+.field-label { display: block; margin: 0 0 6px; font-size: .875rem; font-weight: 700; }
+.field-control {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid #b7c9bc;
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.field-control:focus { border-color: var(--green); }
+.field-control::placeholder { color: var(--muted); }
+textarea.field-control { min-height: 72px; resize: vertical; }
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: #fff;
+  background: var(--green);
+  font-weight: 750;
+  text-align: center;
+  cursor: pointer;
+}
+.button:active:not(:disabled) { filter: brightness(.92); }
+.button--accent { background: var(--yellow); color: #252314; }
+.button--secondary { background: var(--green-soft); color: var(--green-deep); }
+.button--outline { background: var(--surface); border-color: #9db5a4; color: var(--green-deep); }
+.notice {
+  padding: 10px 12px;
+  border: 1px solid #ebcbc4;
+  border-radius: 11px;
+  background: #fff3ef;
+  color: #872e22;
+  overflow-wrap: anywhere;
+}

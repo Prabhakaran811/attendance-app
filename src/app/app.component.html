@@ -1,49 +1,67 @@
 <div class="page">
-  <div class="card">
-
-    <img src="assets/logo.png" alt="Logo" class="logo" [class.logo-small]="step() !== 'login'" />
-
-    @if (step() === 'login') {
-      <div class="fade-in">
-        <h1>Attendance</h1>
-        <p class="sub">Enter your employee code</p>
-
-        <input class="input" type="text" placeholder="EMP001"
-               [(ngModel)]="employeeCode" (keyup.enter)="login()"
-               autocapitalize="characters" />
-
-        <button class="btn" (click)="login()" [disabled]="loading()">
-          {{ loading() ? 'Checking...' : 'Login' }}
-        </button>
+  @let signedIn = session();
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark"><img src="assets/logo.png" alt="Veyon Automation" /></span>
+        <span class="brand-label">Employee workspace</span>
       </div>
-    }
+      @if (signedIn) {
+        <button class="sign-out" type="button" (click)="logout()" [disabled]="loading()">Sign out</button>
+      }
+    </div>
+  </header>
 
-    @if (step() === 'mark') {
-      <div class="slide-up">
-        <h2>Welcome, {{ employeeName }}</h2>
-        <p class="sub">{{ designation }} • {{ department }}</p>
-        <p class="date">{{ today }}</p>
-
-        <button class="btn btn-present" (click)="markPresent()" [disabled]="loading()">
-          {{ loading() ? 'Marking...' : 'Mark Present Today' }}
-        </button>
-        <button class="link" (click)="logout()">Not you? Change user</button>
-      </div>
-    }
-
-    @if (step() === 'done') {
-      <div class="slide-up">
-        <div class="tick">
-          <svg viewBox="0 0 52 52"><path d="M14 27l8 8 16-17" /></svg>
+  <main class="content" [class.content--signed-in]="signedIn">
+    @if (signedIn) {
+      <section class="profile" aria-label="Signed-in employee">
+        <span class="profile-avatar" aria-hidden="true">{{ (signedIn.employee.employeeName || signedIn.employee.employeeCode).slice(0, 2).toUpperCase() }}</span>
+        <div class="profile-info">
+          <h1>{{ signedIn.employee.employeeName || signedIn.employee.employeeCode }}</h1>
+          <p>{{ signedIn.employee.employeeCode }}@if (signedIn.employee.designation) { · {{ signedIn.employee.designation }} }@if (signedIn.employee.department) { · {{ signedIn.employee.department }} }</p>
         </div>
-        <h2>{{ employeeName }}</h2>
-        <p class="sub">{{ message() }}</p>
-        <button class="link" (click)="logout()">Done</button>
-      </div>
-    }
+      </section>
+      <nav class="workspace-nav" aria-label="Employee workspace">
+        <div class="nav-inner">
+          <button class="workspace-tab" type="button" [attr.aria-pressed]="page() === 'attendance'" (click)="page.set('attendance')">
+            <span class="nav-icon nav-icon--clock" aria-hidden="true"></span> Attendance
+          </button>
+          <button class="workspace-tab" type="button" [attr.aria-pressed]="page() === 'tasks'" (click)="page.set('tasks')">
+            <span class="nav-icon nav-icon--tasks" aria-hidden="true"></span> Tasks
+          </button>
+          <button class="workspace-tab" type="button" [attr.aria-pressed]="page() === 'calendar'" (click)="page.set('calendar')">
+            <span class="nav-icon nav-icon--calendar" aria-hidden="true"></span> Calendar
+          </button>
+        </div>
+      </nav>
 
-    @if (error()) {
-      <p class="error">{{ error() }}</p>
+      @switch (page()) {
+        @case ('attendance') {
+          <app-work-shift [token]="signedIn.token" (sessionExpired)="expireSession()" />
+        }
+        @case ('tasks') {
+          <app-employee-tasks [session]="signedIn" (sessionExpired)="expireSession()" />
+        }
+        @case ('calendar') {
+          <app-work-calendar />
+        }
+      }
+    } @else {
+      <section class="panel sign-in" aria-labelledby="sign-in-title">
+        <div class="sign-in-head">
+          <h1 id="sign-in-title">Employee sign-in</h1>
+          <p>Enter your employee code to continue.</p>
+        </div>
+        <form class="sign-in-form" (ngSubmit)="login()">
+          <div>
+            <label class="field-label" for="employee-code">Employee code</label>
+            <input id="employee-code" class="field-control code-input" name="employeeCode" type="text" maxlength="50"
+              placeholder="EMP-001" [(ngModel)]="employeeCode" autocomplete="username" autocapitalize="characters" required />
+          </div>
+          @if (error()) { <p class="notice" role="alert">{{ error() }}</p> }
+          <button class="button button--accent" [disabled]="loading()">{{ loading() ? 'Signing in…' : 'Sign in' }}</button>
+        </form>
+      </section>
     }
-  </div>
+  </main>
 </div>

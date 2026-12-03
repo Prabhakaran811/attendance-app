@@ -1,90 +1,59 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AttendanceService } from './attendance.service';
-
-type Step = 'login' | 'mark' | 'done';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs';
+import { AttendanceService, type EmployeeSession } from './attendance.service';
+import { WorkCalendarComponent } from './work-calendar.component';
+import { EmployeeTasksComponent } from './employee-tasks.component';
+import { WorkShiftComponent } from './work-shift.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, WorkCalendarComponent, EmployeeTasksComponent, WorkShiftComponent],
   templateUrl: './app.component.html',
-  styleUrl: './app.component.scss'
+  styleUrl: './app.component.scss',
 })
 export class AppComponent {
   private api = inject(AttendanceService);
-
-  step = signal<Step>('login');
+  private destroyRef = inject(DestroyRef);
+  session = signal<EmployeeSession | null>(null);
   loading = signal(false);
   error = signal('');
-  message = signal('');
+  page = signal<'attendance' | 'tasks' | 'calendar'>('attendance');
 
   employeeCode = '';
-  employeeId = '';
-  employeeName = '';
-  department = '';
-  designation = '';
-  today = new Date().toDateString();
-
-  private todayKey(id: string) {
-    return `attendance_${id}_${new Date().toISOString().slice(0, 10)}`;
-  }
 
   login() {
-    if (!this.employeeCode.trim()) {
-      this.error.set('Please enter your employee code');
+    if (this.loading()) return;
+    const employeeCode = this.employeeCode.trim().toUpperCase();
+    if (!employeeCode) {
+      this.error.set('Enter your employee code.');
       return;
     }
     this.error.set('');
     this.loading.set(true);
-
-    this.api.getEmployeeByCode(this.employeeCode).subscribe({
-      next: (res) => {
-        this.loading.set(false);
-        console.log('Employee data:', res.data);
-        this.employeeId = res.data._id;
-        this.employeeName = res.data.employeeName;
-        this.department = res.data.department;
-        this.designation = res.data.designation;
-
-        // already marked today on this device
-        if (localStorage.getItem(this.todayKey(this.employeeId))) {
-          this.message.set('You already marked present today');
-          this.step.set('done');
-        } else {
-          this.step.set('mark');
-        }
-      },
+    this.api.login(employeeCode).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.loading.set(false)),
+    ).subscribe({
+      next: ({ data }) => this.session.set(data),
       error: (err) => {
-        this.loading.set(false);
-        this.error.set(err?.error?.message || 'Invalid employee code or server error');
-      }
+        this.error.set(err?.error?.message || 'Could not sign in. Try again.');
+      },
     });
   }
 
-  markPresent() {
-    this.error.set('');
-    this.loading.set(true);
-
-    this.api.markAttendance(this.employeeId).subscribe({
-      next: (res) => {
-        this.loading.set(false);
-        localStorage.setItem(this.todayKey(this.employeeId), '1');
-        this.message.set(res.message || 'Attendance marked successfully');
-        this.step.set('done');
-      },
-      error: (err) => {
-        this.loading.set(false);
-        this.error.set(err?.error?.message || 'Could not mark attendance');
-      }
-    });
+  expireSession() {
+    this.logout();
+    this.error.set('Your session has expired. Sign in again.');
   }
 
   logout() {
+    this.session.set(null);
     this.employeeCode = '';
-    this.employeeId = '';
     this.error.set('');
-    this.message.set('');
-    this.step.set('login');
+    this.page.set('attendance');
   }
+
 }
