@@ -16,7 +16,14 @@ type TaskEditor = 'personal' | 'assignment';
   imports: [FormsModule],
   template: `
     <section class="task-page" aria-labelledby="tasks-title">
-      <h2 class="section-title" id="tasks-title">Tasks</h2>
+      <div class="task-page-heading">
+        <h2 class="section-title" id="tasks-title">{{ history() ? 'Task History' : 'Tasks' }}</h2>
+        @if (ready() && !editor()) {
+          <button class="button button--outline" type="button" (click)="history.set(!history())">
+            {{ history() ? 'Back to tasks' : 'Task History' }}
+          </button>
+        }
+      </div>
       @if (error()) { <p class="notice" role="alert">{{ error() }}</p> }
       @if (notice()) { <p class="success" role="status">{{ notice() }}</p> }
       @if (!ready()) {
@@ -60,7 +67,7 @@ type TaskEditor = 'personal' | 'assignment';
               </button>
             </div>
           </form>
-        } @else {
+        } @else if (!history()) {
           <div class="task-actions" [class.task-actions--manager]="reports().length">
             <button class="button button--accent" type="button" (click)="openEditor('personal')">+ New personal task</button>
             @if (reports().length) {
@@ -95,13 +102,15 @@ type TaskEditor = 'personal' | 'assignment';
                 <p>Assigned by {{ task.assignedBy.employeeName }}</p>
               }
               @if (task.description) { <p class="task-description">{{ task.description }}</p> }
-              <label class="status-label" [attr.for]="'status-' + task._id">Update status</label>
-              <select class="field-control status-control" [id]="'status-' + task._id" [ngModel]="task.status"
-                (ngModelChange)="update(task, $event)" [disabled]="busy()">
-                @for (status of statuses; track status) { <option [value]="status">{{ status }}</option> }
-              </select>
+              @if (!history()) {
+                <label class="status-label" [attr.for]="'status-' + task._id">Update status</label>
+                <select class="field-control status-control" [id]="'status-' + task._id" [ngModel]="task.status"
+                  (ngModelChange)="update(task, $event)" [disabled]="busy()">
+                  @for (status of statuses; track status) { <option [value]="status">{{ status }}</option> }
+                </select>
+              }
             </article>
-          } @empty { <p class="panel muted">No tasks yet.</p> }
+          } @empty { <p class="panel muted">{{ history() ? 'No completed tasks yet.' : 'No active tasks.' }}</p> }
         } @else {
           @for (group of teamGroups(); track group.employee._id) {
             <section class="report-group" [attr.aria-label]="group.employee.employeeName + ' tasks'">
@@ -130,7 +139,7 @@ type TaskEditor = 'personal' | 'assignment';
                   }
                   @if (task.description) { <p class="task-description">{{ task.description }}</p> }
                 </article>
-              } @empty { <p class="panel muted">No tasks for this employee.</p> }
+              } @empty { <p class="panel muted">{{ history() ? 'No completed tasks for this employee.' : 'No active tasks for this employee.' }}</p> }
             </section>
           }
         }
@@ -139,6 +148,8 @@ type TaskEditor = 'personal' | 'assignment';
   `,
   styles: [`
     .task-page, .report-group { display: grid; gap: 10px; min-width: 0; }
+    .task-page-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .task-page-heading .button { min-height: 44px; padding-inline: 10px; font-size: .82rem; }
     .task-actions, .form-actions { display: grid; gap: 8px; }
     .task-actions--manager, .form-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .task-actions .button, .form-actions .button { padding-inline: 8px; font-size: .86rem; }
@@ -180,12 +191,17 @@ export class EmployeeTasksComponent implements OnInit {
   readonly notice = signal('');
   readonly editor = signal<TaskEditor | null>(null);
   readonly view = signal<TaskView>('mine');
+  readonly history = signal(false);
   readonly reports = signal<EmployeeChoice[]>([]);
   private tasks = signal<EmployeeTask[]>([]);
-  readonly mine = computed(() => this.tasks().filter((task) => task.assignee?._id === this.session().employee._id));
+  private visibleTasks = computed(() => {
+    const history = this.history();
+    return this.tasks().filter((task) => (task.status === 'Completed') === history);
+  });
+  readonly mine = computed(() => this.visibleTasks().filter((task) => task.assignee?._id === this.session().employee._id));
   readonly teamGroups = computed(() => {
     const tasksByEmployee = new Map<string, EmployeeTask[]>();
-    for (const task of this.tasks()) {
+    for (const task of this.visibleTasks()) {
       if (!task.assignee) continue;
       const id = task.assignee._id;
       const list = tasksByEmployee.get(id) ?? [];

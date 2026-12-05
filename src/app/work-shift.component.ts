@@ -14,7 +14,7 @@ import { AttendanceService, type ShiftAction, type ShiftState } from './attendan
       @if (state(); as current) {
         @if (current.shift; as shift) {
           <p class="state" [class.state--paused]="shift.pausedFor" [class.state--closed]="shift.endedAt" role="status">
-            {{ shift.endedAt ? (shift.closedAutomatically ? 'Automatically clocked out' : 'Clocked out')
+            {{ shift.endedAt ? (shift.closedAutomatically ? 'Automatically checked out' : 'Checked out')
               : shift.pausedFor ? 'On ' + shift.pausedFor.toLowerCase() : 'Working' }}
           </p>
           <dl class="totals">
@@ -23,11 +23,11 @@ import { AttendanceService, type ShiftAction, type ShiftState } from './attendan
             <div><dt>Lunch</dt><dd>{{ duration(shift.lunchSeconds) }}</dd></div>
           </dl>
           <dl class="times">
-            <div><dt>Clock in</dt><dd>{{ time(shift.startedAt) }}</dd></div>
+            <div><dt>Check in</dt><dd>{{ time(shift.startedAt) }}</dd></div>
             @if (shift.endedAt) {
-              <div><dt>Clock out</dt><dd>{{ time(shift.endedAt) }}</dd></div>
+              <div><dt>Check out</dt><dd>{{ time(shift.endedAt) }}</dd></div>
             } @else {
-              <div><dt>Auto clock-out</dt><dd>{{ time(shift.autoOutAt) }}</dd></div>
+              <div><dt>Automatic check-out</dt><dd>{{ time(shift.autoOutAt) }}</dd></div>
             }
           </dl>
           @if (!shift.endedAt) {
@@ -45,7 +45,7 @@ import { AttendanceService, type ShiftAction, type ShiftState } from './attendan
                 </button>
               }
               <button class="button button--outline shift-control control-wide" type="button" [disabled]="busy()" (click)="change('clock-out')">
-                <span class="action-icon action-icon--stop" aria-hidden="true"></span> Clock out
+                <span class="action-icon action-icon--stop" aria-hidden="true"></span> Check out
               </button>
             </div>
           }
@@ -62,10 +62,10 @@ import { AttendanceService, type ShiftAction, type ShiftState } from './attendan
           }
         }
         @if (current.canClockIn) {
-          @if (!current.shift) { <p class="muted">Clock in when you start work.</p> }
+          @if (!current.shift) { <p class="muted">Check in when you start work.</p> }
           <div class="controls">
             <button class="button button--accent shift-primary control-wide" type="button" [disabled]="busy()" (click)="change('clock-in')">
-              <span class="action-icon action-icon--play" aria-hidden="true"></span> Clock in
+              <span class="action-icon action-icon--play" aria-hidden="true"></span> Check in
             </button>
           </div>
         }

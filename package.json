@@ -6,7 +6,8 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "capacitor:sync:after": "node scripts/sync-android-launcher.mjs"
   },
   "private": true,
   "dependencies": {
